@@ -3,58 +3,488 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WebSocket Logs</title>
+    <title>Token-Tracker Logs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <style>
-      body {
-        font-family: Arial, sans-serif;
+      :root {
+        --bg-primary: #0d1117;
+        --bg-secondary: #161b22;
+        --bg-tertiary: #21262d;
+        --border-color: #30363d;
+        --text-primary: #e6edf3;
+        --text-secondary: #8b949e;
+        --accent-cyan: #58a6ff;
+        --accent-green: #3fb950;
+        --accent-orange: #d29922;
+        --accent-red: #f85149;
+        --accent-purple: #a371f7;
+        --accent-gold: #f0b429;
+        --glow-gold: rgba(240, 180, 41, 0.15);
       }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Header */
+      .header {
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-color);
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(10px);
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .logo-icon {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+      }
+
+      .logo-text {
+        font-size: 1.25rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .status-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.75rem;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-red);
+        animation: pulse 2s infinite;
+      }
+
+      .status-dot.connected {
+        background: var(--accent-green);
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+      }
+
+      .btn:hover {
+        background: var(--border-color);
+        color: var(--text-primary);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+        border-color: var(--accent-gold);
+        color: var(--bg-primary);
+        font-weight: 500;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.1);
+        color: var(--bg-primary);
+      }
+
+      /* Stats Bar */
+      .stats-bar {
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-color);
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        gap: 2rem;
+      }
+
+      .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+      }
+
+      .stat-label {
+        color: var(--text-secondary);
+      }
+
+      .stat-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 500;
+        color: var(--accent-gold);
+      }
+
+      /* Logs Container */
+      .logs-container {
+        flex: 1;
+        padding: 1rem 1.5rem;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
       #logs {
-        width: 100%;
-        height: 90vh;
-        overflow-y: scroll;
-        border: 1px solid #ccc;
-        padding: 10px;
-        background: #f9f9f9;
+        flex: 1;
+        overflow-y: auto;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;
+        line-height: 1.6;
+        padding: 1rem;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        scroll-behavior: smooth;
+      }
+
+      #logs::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      #logs::-webkit-scrollbar-track {
+        background: var(--bg-tertiary);
+        border-radius: 4px;
+      }
+
+      #logs::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+        border-radius: 4px;
+      }
+
+      #logs::-webkit-scrollbar-thumb:hover {
+        background: var(--text-secondary);
+      }
+
+      .log-entry {
+        padding: 0.4rem 0.75rem;
+        margin: 0.25rem 0;
+        border-radius: 4px;
+        border-left: 3px solid transparent;
+        transition: background 0.15s ease;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .log-entry:hover {
+        background: var(--bg-tertiary);
+      }
+
+      .log-entry.info {
+        border-left-color: var(--accent-cyan);
+      }
+
+      .log-entry.success {
+        border-left-color: var(--accent-green);
+      }
+
+      .log-entry.warning {
+        border-left-color: var(--accent-orange);
+      }
+
+      .log-entry.error {
+        border-left-color: var(--accent-red);
+        background: rgba(248, 81, 73, 0.1);
+      }
+
+      .log-timestamp {
+        color: var(--text-secondary);
+        margin-right: 0.75rem;
+      }
+
+      .log-content {
+        color: var(--text-primary);
+        word-break: break-word;
+      }
+
+      /* Empty State */
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: var(--text-secondary);
+        gap: 1rem;
+      }
+
+      .empty-state-icon {
+        font-size: 3rem;
+        opacity: 0.5;
+      }
+
+      .empty-state-text {
+        font-size: 1rem;
+      }
+
+      /* Footer */
+      .footer {
+        background: var(--bg-secondary);
+        border-top: 1px solid var(--border-color);
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+      }
+
+      .footer-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .header {
+          flex-direction: column;
+          gap: 1rem;
+          align-items: flex-start;
+        }
+
+        .stats-bar {
+          flex-wrap: wrap;
+          gap: 1rem;
+        }
+
+        .header-right {
+          width: 100%;
+          justify-content: flex-start;
+          flex-wrap: wrap;
+        }
       }
     </style>
   </head>
   <body>
-    <h1>Token-Tracker Logs</h1>
-    <div id="swagger">
-      <a id="swagger-link" href="#" target="_blank" rel="noopener noreferrer"
-        >Swagger API Docs</a
-      >
-      <br />
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <div class="logo-icon">🪙</div>
+          <span class="logo-text">Token-Tracker</span>
+        </div>
+        <div class="status-badge">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <a class="btn btn-primary" id="swagger-link" href="#" target="_blank" rel="noopener noreferrer">
+          <span>📚</span> Swagger API
+        </a>
+        <button class="btn" onclick="clearLogs()">
+          <span>🗑</span> Clear
+        </button>
+        <button class="btn" onclick="toggleAutoScroll()" id="autoScrollBtn">
+          <span>📜</span> Auto-scroll: ON
+        </button>
+      </div>
+    </header>
+
+    <div class="stats-bar">
+      <div class="stat-item">
+        <span class="stat-label">Total Logs:</span>
+        <span class="stat-value" id="totalLogs">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Session Started:</span>
+        <span class="stat-value" id="sessionTime">--:--:--</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Environment:</span>
+        <span class="stat-value">DEV</span>
+      </div>
     </div>
-    <div id="logs"></div>
+
+    <main class="logs-container">
+      <div id="logs">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-icon">📋</div>
+          <div class="empty-state-text">Waiting for logs...</div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-left">
+        <span>Token Tracker</span>
+        <span>•</span>
+        <span>Transfer Event Monitor</span>
+      </div>
+      <div>WebSocket Real-time Logs</div>
+    </footer>
 
     <script>
-      // swagger api docs
+      // Swagger API docs link
       document.getElementById('swagger-link').href =
         `http://${location.host}/swagger/index.html`;
 
+      const logsDiv = document.getElementById('logs');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const totalLogsEl = document.getElementById('totalLogs');
+      const sessionTimeEl = document.getElementById('sessionTime');
+      const autoScrollBtn = document.getElementById('autoScrollBtn');
+
+      let autoScroll = true;
+      let logCount = 0;
+      const sessionStart = new Date();
+
+      // Update session time
+      sessionTimeEl.textContent = sessionStart.toLocaleTimeString();
+
+      function getLogType(message) {
+        const lower = message.toLowerCase();
+        if (lower.includes('error') || lower.includes('fail') || lower.includes('fatal')) return 'error';
+        if (lower.includes('warn')) return 'warning';
+        if (lower.includes('success') || lower.includes('complete') || lower.includes('done')) return 'success';
+        return 'info';
+      }
+
+      function formatTimestamp() {
+        return new Date().toLocaleTimeString('en-US', { hour12: false });
+      }
+
+      function clearLogs() {
+        logsDiv.innerHTML = `
+          <div class="empty-state" id="emptyState">
+            <div class="empty-state-icon">📋</div>
+            <div class="empty-state-text">Logs cleared. Waiting for new logs...</div>
+          </div>
+        `;
+        logCount = 0;
+        totalLogsEl.textContent = '0';
+      }
+
+      function toggleAutoScroll() {
+        autoScroll = !autoScroll;
+        autoScrollBtn.innerHTML = `<span>📜</span> Auto-scroll: ${autoScroll ? 'ON' : 'OFF'}`;
+      }
+
       // Establish WebSocket connection
       const socket = new WebSocket('ws://' + location.host + '/ws');
-      const logsDiv = document.getElementById('logs');
-
-      // Handle incoming messages
-      socket.onmessage = (event) => {
-        const log = document.createElement('div');
-        log.textContent = event.data;
-        logsDiv.appendChild(log);
-        logsDiv.scrollTop = logsDiv.scrollHeight; // Auto-scroll to bottom
-      };
 
       socket.onopen = () => {
         console.log('Connected to WebSocket');
+        statusDot.classList.add('connected');
+        statusText.textContent = 'Connected';
+      };
+
+      socket.onmessage = (event) => {
+        // Remove empty state if present
+        const empty = document.getElementById('emptyState');
+        if (empty) empty.remove();
+
+        const log = document.createElement('div');
+        const logType = getLogType(event.data);
+        log.className = `log-entry ${logType}`;
+
+        const timestamp = document.createElement('span');
+        timestamp.className = 'log-timestamp';
+        timestamp.textContent = `[${formatTimestamp()}]`;
+
+        const content = document.createElement('span');
+        content.className = 'log-content';
+        content.textContent = event.data;
+
+        log.appendChild(timestamp);
+        log.appendChild(content);
+        logsDiv.appendChild(log);
+
+        logCount++;
+        totalLogsEl.textContent = logCount.toString();
+
+        if (autoScroll) {
+          logsDiv.scrollTop = logsDiv.scrollHeight;
+        }
       };
 
       socket.onclose = () => {
         console.log('WebSocket connection closed');
+        statusDot.classList.remove('connected');
+        statusText.textContent = 'Disconnected';
       };
 
       socket.onerror = (error) => {
         console.error('WebSocket error:', error);
+        statusDot.classList.remove('connected');
+        statusText.textContent = 'Error';
       };
     </script>
   </body>
